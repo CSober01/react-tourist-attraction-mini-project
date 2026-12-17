@@ -1,0 +1,95 @@
+import { useState, useEffect } from "react";
+import SearchBar from "../components/SearchBar";
+import AttractionList from "../components/AttractionList";
+import useDebounce from "../hooks/useDebounce";
+
+function HomePage() {
+  const [searchTerm, setSearchTerm] = useState("");
+  const debouncedSearchTerm = useDebounce(searchTerm);
+  const [attractions, setAttractions] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const fetchAttractions = async () => {
+      try {
+        setIsLoading(true);
+        setError("");
+
+        const response = await fetch(
+          `http://localhost:4001/trips?keywords=${encodeURIComponent(debouncedSearchTerm)}`
+        );
+
+        if (!response.ok) {
+          throw new Error("Failed to fetch attractions");
+        }
+
+        const result = await response.json();
+
+        setAttractions(result.data);
+      } catch (error) {
+        console.error("Error fetching attractions:", error);
+        setError("ไม่สามารถโหลดข้อมูลสถานที่ท่องเที่ยวได้");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchAttractions();
+  }, [debouncedSearchTerm]);
+
+  const handleTagClick = (tag) => {
+    const keywords = searchTerm.trim().split(/\s+/);
+
+    if (keywords.includes(tag)) {
+      return;
+    }
+
+    setSearchTerm((previousTerm) =>
+      previousTerm.trim()
+        ? `${previousTerm.trim()} ${tag}`
+        : tag
+    );
+  };
+
+  return (
+    <main className="min-h-screen bg-white px-4 py-10">
+      <div className="mx-auto max-w-6xl">
+        {/* Header */}
+        <h1 className="mb-8 text-center text-3xl font-bold text-sky-600">
+          เที่ยวไหนดี
+        </h1>
+
+        {/* Search */}
+        <div className="mb-8">
+          <SearchBar
+            searchTerm={searchTerm}
+            onSearchChange={setSearchTerm}
+          />
+        </div>
+
+        {/* Results */}
+        {isLoading ? (
+          <p className="py-10 text-center text-gray-500">
+            Loading...
+          </p>
+        ) : error ? (
+          <p className="py-10 text-center text-red-500">
+            {error}
+          </p>
+        ) : attractions.length === 0 ? (
+          <p className="py-10 text-center text-gray-500">
+            ไม่พบสถานที่ท่องเที่ยว
+          </p>
+        ) : (
+          <AttractionList
+            attractions={attractions}
+            onTagClick={handleTagClick}
+          />
+        )}
+      </div>
+    </main>
+  );
+}
+
+export default HomePage;
