@@ -50,19 +50,33 @@ function HomePage() {
     };
   }, [debouncedSearchTerm]);
 
+
   const handleTagClick = (tag) => {
     setSearchTerm((previousTerm) => {
-      const keywords = previousTerm.trim().split(/\s+/);
+      const currentTerm = previousTerm.trim();
 
-      if (keywords.includes(tag)) {
+      const keywords = currentTerm
+        ? currentTerm.split(/\s+/)
+        : [];
+
+      const tagWords = tag.split(/\s+/);
+
+      const isAlreadyIncluded = keywords.some((_, index) => {
+        return tagWords.every(
+          (word, tagIndex) => keywords[index + tagIndex] === word
+        );
+      });
+
+      if (isAlreadyIncluded) {
         return previousTerm;
       }
 
-      return previousTerm.trim()
-        ? `${previousTerm.trim()} ${tag}`
+      return currentTerm
+        ? `${currentTerm} ${tag}`
         : tag;
     });
   };
+
 
   return (
     <main className="min-h-screen bg-white px-4 py-10">
