@@ -17,6 +17,11 @@ function AttractionCard({ attraction, onTagClick }) {
         }
     };
 
+    const description =
+        attraction.description.length > 100
+            ? `${attraction.description.slice(0, 97)}...`
+            : attraction.description;
+
     return (
         <div className="flex flex-col gap-5 md:flex-row md:items-center">
             {/* Main Image */}
@@ -40,8 +45,7 @@ function AttractionCard({ attraction, onTagClick }) {
                 </h2>
 
                 <p className="mb-1 text-sm text-gray-500">
-                    {attraction.description.slice(0, 100)}
-                    {attraction.description.length > 100 && "..."}
+                    {description}
                 </p>
 
                 <a

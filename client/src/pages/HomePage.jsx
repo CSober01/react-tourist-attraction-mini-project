@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import SearchBar from "../components/SearchBar";
 import AttractionList from "../components/AttractionList";
@@ -11,13 +12,16 @@ function HomePage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
+    const controller = new AbortController();
+
     const fetchAttractions = async () => {
       try {
         setIsLoading(true);
         setError("");
 
         const response = await fetch(
-          `http://localhost:4001/trips?keywords=${encodeURIComponent(debouncedSearchTerm)}`
+          `http://localhost:4001/trips?keywords=${encodeURIComponent(debouncedSearchTerm)}`,
+          { signal: controller.signal }
         );
 
         if (!response.ok) {
@@ -28,28 +32,36 @@ function HomePage() {
 
         setAttractions(result.data);
       } catch (error) {
-        console.error("Error fetching attractions:", error);
-        setError("ไม่สามารถโหลดข้อมูลสถานที่ท่องเที่ยวได้");
+        if (error.name !== "AbortError") {
+          console.error("Error fetching attractions:", error);
+          setError("ไม่สามารถโหลดข้อมูลสถานที่ท่องเที่ยวได้");
+        }
       } finally {
-        setIsLoading(false);
+        if (!controller.signal.aborted) {
+          setIsLoading(false);
+        }
       }
     };
 
     fetchAttractions();
+
+    return () => {
+      controller.abort();
+    };
   }, [debouncedSearchTerm]);
 
   const handleTagClick = (tag) => {
-    const keywords = searchTerm.trim().split(/\s+/);
+    setSearchTerm((previousTerm) => {
+      const keywords = previousTerm.trim().split(/\s+/);
 
-    if (keywords.includes(tag)) {
-      return;
-    }
+      if (keywords.includes(tag)) {
+        return previousTerm;
+      }
 
-    setSearchTerm((previousTerm) =>
-      previousTerm.trim()
+      return previousTerm.trim()
         ? `${previousTerm.trim()} ${tag}`
-        : tag
-    );
+        : tag;
+    });
   };
 
   return (
